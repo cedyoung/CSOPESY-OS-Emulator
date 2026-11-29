@@ -229,7 +229,6 @@ bool Config::loadConfigFile(const std::string& filename) {
                 return false;
             }
             replacementPolicy = value;
-            foundReplacement = true;
         }
 
         else if (key == "max-overall-mem") {
@@ -299,8 +298,7 @@ bool Config::loadConfigFile(const std::string& filename) {
 
     // 1. required keys present?
     if (!foundMaxOveralMem || !foundMemPerFrame ||
-        !foundMinMemPerProc || !foundMaxMemPerProc ||
-        !foundReplacement /* || !foundDemand */) {
+        !foundMinMemPerProc || !foundMaxMemPerProc) {
         std::cout << "Error: Configuration file is missing one or more required "
                  "memory parameters.\n";
         return false;
