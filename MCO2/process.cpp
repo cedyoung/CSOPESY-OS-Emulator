@@ -54,7 +54,7 @@ bool Process::executeStep(int coreId) {
     
 
     state = ProcessState::RUNNING;
-    StepResult r = context.step();
+    StepResult r;
     try {
         r = context.step();
     } catch (const MemoryAccessViolation& e) {
