@@ -238,6 +238,7 @@ void Scheduler::finishSleepingProcess() {
             }
             if (process.context.isDone()) {
                 process.state = ProcessState::FINISHED;
+                allocator_->destroyProcess(process.processId);
             } else {
                 process.state = ProcessState::READY;
                 readyQueue.push(*iterate);
@@ -332,26 +333,46 @@ void Scheduler::requeueProcess(int processIndex, int coreId) {
     readyQueue.push(processIndex);
 }
 
+bool Scheduler::createProcessWithMemory(
+    const std::string& name,
+    std::size_t memoryBytes) {
+
+    return createProcessWithMemory(name, memoryBytes, {});
+}
 
 
-void Scheduler::createProcessWithMemory(
+bool Scheduler::createProcessWithMemory(
     const std::string& name,
     std::size_t memoryBytes,
     std::vector<InstructionPtr> userInstructions) {
 
     std::lock_guard<std::mutex> lock(schedulerMutex);
+    return createProcessLocked(name, memoryBytes, std::move(userInstructions));
+}
+
+bool Scheduler::createProcessLocked(
+    const std::string& name, 
+    std::size_t memoryBytes,
+    std::vector<InstructionPtr> userInstructions) {
 
     if (memoryBytes < 64 || memoryBytes > config.maxOveralMem ||
         (memoryBytes & (memoryBytes - 1)) != 0) {
         std::cout << "invalid memory allocation\n";
-        return;
+        return false;
+    }
+
+    for (const auto& exist : processes) {
+        if (exist->name == name) {
+            std::cout << "Process '" << name << "' already exist. \n";
+            return false;
+        }
     }
 
     const int pid = nextProcessId;
 
     if (!allocator_->createProcess(pid, memoryBytes)) {
         std::cout << "invalid memory allocation\n";
-        return;
+        return false;
     }
     ++nextProcessId;
 
@@ -377,6 +398,7 @@ void Scheduler::createProcessWithMemory(
     std::cout << "Process '" << name << "' created with ID " << pid
               << " (" << memoryBytes << " B, " << proc->numPages
               << " pages).\n";
+    return true;
 }
 
 Process* Scheduler::findProcess(const std::string& name) {
@@ -448,12 +470,13 @@ std::string Scheduler::buildScreenList() {
     bool hasFinished = false;
     for (const auto& processPtr : processes) {
         const Process& process = *processPtr;
-        if (process.state == ProcessState::FINISHED) {
+        if (process.state == ProcessState::FINISHED || process.state == ProcessState::VIOLATED) {
             hasFinished = true;
 
             output << std::left << std::setw(12) << process.name
                    << " (" << process.createdAt << ")  "
-                   << std::left << std::setw(10) << "Finished"
+                   << std::left << std::setw(10)
+                   << (process.state == ProcessState::VIOLATED ? "Violated" : "Finished")
                    << process.currentInstruction << " / " << process.totalInstructions << "\n";
         }
     }
@@ -564,8 +587,8 @@ void Scheduler::generateBatchProcessIfNeeded() {
     std::mt19937 gen(rd());
     std::uniform_int_distribution<std::size_t> pick(0, sizes.size() - 1);
 
-    createProcessWithMemory(name,
-        static_cast<std::size_t>(sizes[pick(gen)]));
+    createProcessLocked(name,
+        static_cast<std::size_t>(sizes[pick(gen)]), {});
 }
 
 bool Scheduler::saveReportToFile(const std::string& filename) {
