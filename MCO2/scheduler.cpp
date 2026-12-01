@@ -49,9 +49,7 @@ void Scheduler::initialize(const Config& newConfig) {
     backingStore_ = std::make_unique<BackingStore>(
     static_cast<std::size_t>(config.memPerFrame));
 
-    auto policy = (config.replacementPolicy == "lru")
-                  ? DemandPagingAllocator::Policy::LRU
-                  : DemandPagingAllocator::Policy::FIFO;
+    auto policy = DemandPagingAllocator::Policy::FIFO;
 
     allocator_ = std::make_unique<DemandPagingAllocator>(
         *backingStore_,
