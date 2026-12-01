@@ -49,13 +49,13 @@ void Scheduler::initialize(const Config& newConfig) {
     backingStore_ = std::make_unique<BackingStore>(
     static_cast<std::size_t>(config.memPerFrame));
 
-    auto policy = DemandPagingAllocator::Policy::FIFO;
+
 
     allocator_ = std::make_unique<DemandPagingAllocator>(
         *backingStore_,
         static_cast<std::size_t>(config.maxOveralMem),
         static_cast<std::size_t>(config.memPerFrame),
-        policy);
+        DemandPagingAllocator::Policy::FIFO);
 
     initialized = true;
 }
@@ -308,6 +308,30 @@ int Scheduler::findFreeCore() const {
     return -1;
 }
 
+std::optional<ProcessSnapshot> Scheduler::getProcessSnapshot(const std::string& name) {
+    std::lock_guard<std::mutex> lock(schedulerMutex);
+    
+    for (const auto& procPtr : processes) {
+        if (procPtr->name == name) {
+            ProcessSnapshot snap;
+            snap.name = procPtr->name;
+            snap.processId = procPtr->processId;
+            snap.totalInstructions = procPtr->totalInstructions;
+            snap.currentInstruction = procPtr->currentInstruction;
+            snap.state = procPtr->state;
+            snap.logs = procPtr->logs;
+            snap.memoryRequired = procPtr->memoryRequired;
+            snap.numPages = procPtr->numPages;
+            snap.pageFaults = procPtr->pageFaults;
+            snap.residentPages = procPtr->residentPages;
+            snap.violationAddress = procPtr->violationAddress;
+            snap.violationTime = procPtr->violationTime;
+            return snap;
+        }
+    }
+    return std::nullopt;
+}
+
 void Scheduler::finishProcess(int processIndex, int coreId) {
     // preserve VIOLATED — only flip to FINISHED if not already violated
     if (processes[processIndex]->state != ProcessState::VIOLATED)
@@ -353,7 +377,7 @@ bool Scheduler::createProcessLocked(
     std::size_t memoryBytes,
     std::vector<InstructionPtr> userInstructions) {
 
-    if (memoryBytes < 64 || memoryBytes > config.maxOveralMem ||
+    if (memoryBytes < 64 || memoryBytes > config.maxMemPerProc ||
         (memoryBytes & (memoryBytes - 1)) != 0) {
         std::cout << "invalid memory allocation\n";
         return false;

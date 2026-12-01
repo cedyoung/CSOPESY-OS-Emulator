@@ -13,6 +13,7 @@
 #include <cstdint>
 #include <string>
 #include <condition_variable>
+#include <optional>
 
 class Scheduler {
 public:
@@ -36,6 +37,7 @@ public:
     void startBatchGeneration();
     void stopBatchGeneration();
 
+    std::optional<ProcessSnapshot> getProcessSnapshot(const std::string& name);
 
     bool createProcessWithMemory(const std::string& name,
         std::size_t memoryBytes);
@@ -79,6 +81,7 @@ private:
     
     std::thread schedulerThread;
     std::vector<std::thread> workerThreads;
+    
 
     mutable std::mutex schedulerMutex;
     std::condition_variable tickCondition;
