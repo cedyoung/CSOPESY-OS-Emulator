@@ -18,8 +18,6 @@ struct Config {
     std::uint64_t memPerFrame = 64;
     std::uint64_t minMemPerProc = 64;
     std::uint64_t maxMemPerProc = 4096;
-    bool demandPaging = true;
-    std::string replacementPolicy = "fifo";
     
     bool loadConfigFile(const std::string& filename);
 };

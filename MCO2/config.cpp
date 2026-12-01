@@ -60,7 +60,6 @@ bool Config::loadConfigFile(const std::string& filename) {
     bool foundMemPerFrame = false;
     bool foundMinMemPerProc = false;
     bool foundMaxMemPerProc = false;
-    bool foundReplacement = false;
 
     std::string line;
     while (std::getline(file, line)) {
@@ -212,25 +211,6 @@ bool Config::loadConfigFile(const std::string& filename) {
             delayPerExec = temp;
             foundDelay = true;
         }
-        
-
-        else if (key == "demand-paging") {
-            if (value != "true" && value != "false") {
-                std::cout << "Error: demand-paging must be \"true\" or \"false\".\n";
-                return false;
-            }
-            demandPaging = (value == "true");
-            // foundDemand = true;   // uncomment if you made it mandatory
-}
-
-        else if (key == "replacement-policy") {
-            if (value != "fifo" && value != "lru") {
-                std::cout << "Error: replacement-policy must be \"fifo\" or \"lru\".\n";
-                return false;
-            }
-            replacementPolicy = value;
-            foundReplacement = true;
-        }
 
         else if (key == "max-overall-mem") {
             std::uint64_t temp;
@@ -240,7 +220,7 @@ bool Config::loadConfigFile(const std::string& filename) {
             }
             maxOveralMem = temp;
             foundMaxOveralMem = true;
-}
+        }
 
         else if (key == "mem-per-frame") {
             std::uint64_t temp;
@@ -258,7 +238,7 @@ bool Config::loadConfigFile(const std::string& filename) {
                 std::cout << "Error: Invalid min-mem-per-proc value.\n";
                 return false;
             }
-            minMemPerProc     = temp;
+            minMemPerProc = temp;
             foundMinMemPerProc = true;
         }
 
@@ -268,7 +248,7 @@ bool Config::loadConfigFile(const std::string& filename) {
                 std::cout << "Error: Invalid max-mem-per-proc value.\n";
                 return false;
             }
-            maxMemPerProc     = temp;
+            maxMemPerProc = temp;
             foundMaxMemPerProc = true;
         }
         else {
@@ -299,8 +279,7 @@ bool Config::loadConfigFile(const std::string& filename) {
 
     // 1. required keys present?
     if (!foundMaxOveralMem || !foundMemPerFrame ||
-        !foundMinMemPerProc || !foundMaxMemPerProc ||
-        !foundReplacement /* || !foundDemand */) {
+        !foundMinMemPerProc || !foundMaxMemPerProc) {
         std::cout << "Error: Configuration file is missing one or more required "
                  "memory parameters.\n";
         return false;

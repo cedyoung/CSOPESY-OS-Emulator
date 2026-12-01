@@ -75,7 +75,6 @@ bool Process::executeStep(int coreId) {
 
     state = ProcessState::RUNNING;
     StepResult r;
-
     try {
         r = context.step();
     }

@@ -37,14 +37,19 @@ public:
     void stopBatchGeneration();
 
 
-    
+    bool createProcessWithMemory(const std::string& name,
+        std::size_t memoryBytes);
 
-    void createProcessWithMemory(const std::string& name,
+    bool createProcessWithMemory(const std::string& name,
                              std::size_t memoryBytes,
-                             std::vector<InstructionPtr> userInstructions = {});
+                             std::vector<InstructionPtr> userInstructions);
     
     
 private:
+    bool createProcessLocked(const std::string& name,
+                                       std::size_t memoryBytes,
+                                       std::vector<InstructionPtr> userInstructions);
+
     void schedulerLoop();
     void workerLoop(int coreId);
 
