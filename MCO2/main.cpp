@@ -150,8 +150,10 @@ int main() {
                     continue;
                 }
 
-                scheduler.createProcessWithMemory(procName,
-                                                  static_cast<std::size_t>(memSize));
+                if (!scheduler.createProcessWithMemory(procName,
+                    static_cast<std::size_t>(memSize)))
+                    continue;
+
                 Process* proc = scheduler.findProcess(procName);
                 if (proc) {
                     clearScreen();
@@ -192,8 +194,9 @@ int main() {
                     continue;
                 }
 
-                scheduler.createProcessWithMemory(
-                    procName, static_cast<std::size_t>(memSize), std::move(parsed));
+                if (!scheduler.createProcessWithMemory(
+                    procName, static_cast<std::size_t>(memSize), std::move(parsed)))
+                    continue;
 
                 Process* proc = scheduler.findProcess(procName);
                 if (proc) {
