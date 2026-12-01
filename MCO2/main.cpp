@@ -35,41 +35,52 @@ static bool parseU64(const std::string& s, std::uint64_t& out) {
 }
 
 // --- process screen ------------------------------------------------------
-void openProcessScreen(Process* proc) {
+void openProcessScreen(Scheduler& scheduler, const std::string& procName) {
     bool inScreen = true;
     while (inScreen) {
-        std::cout << proc->name << "\\> ";
+        std::cout << procName << "\\> ";
         std::string command;
         std::getline(std::cin, command);
 
         if (command == "process-smi") {
-            std::cout << "\nProcess name: " << proc->name << "\n";
-            std::cout << "ID: " << proc->processId << "\n";
+            auto snap = scheduler.getProcessSnapshot(procName);
+            
+            if (!snap) {
+                std::cout << "Process not found.\n";
+                continue;
+            }
+
+            std::cout << "\nProcess name: " << snap->name << "\n";
+            std::cout << "ID: " << snap->processId << "\n";
             std::cout << "Logs:\n";
-            for (const auto& log : proc->logs) {
+            for (const auto& log : snap->logs) {
                 std::cout << "(" << log.timestamp << ") Core: " << log.coreId
                           << " \"" << log.message << "\"\n";
             }
             std::cout << "\nCurrent instruction line: "
-                      << proc->currentInstruction << "\n";
-            std::cout << "Lines of code: " << proc->totalInstructions << "\n";
-            std::cout << "Memory: " << proc->memoryRequired << " B ("
-                      << proc->numPages << " pages), "
-                      << "resident=" << proc->residentPages << ", "
-                      << "faults=" << proc->pageFaults << "\n";
+                      << snap->currentInstruction << "\n";
+            std::cout << "Lines of code: " << snap->totalInstructions << "\n";
+            std::cout << "Memory: " << snap->memoryRequired << " B ("
+                      << snap->numPages << " pages), "
+                      << "resident=" << snap->residentPages << ", "
+                      << "faults=" << snap->pageFaults << "\n";
 
-            if (proc->state == ProcessState::FINISHED)
+            if (snap->state == ProcessState::FINISHED)
                 std::cout << "Finished!\n";
-            else if (proc->state == ProcessState::VIOLATED) {
+            else if (snap->state == ProcessState::VIOLATED) {
                 std::cout << "Shut down due to memory access violation error "
-                             "that occurred at " << proc->violationTime
-                          << ". 0x" << std::hex << proc->violationAddress
+                             "that occurred at " << snap->violationTime
+                          << ". 0x" << std::hex << snap->violationAddress
                           << std::dec << " invalid.\n";
             }
             std::cout << "\n";
         }
-        else if (command == "exit") inScreen = false;
-        else std::cout << "Command not recognized. Use 'process-smi' or 'exit'.\n";
+        else if (command == "exit") {
+            inScreen = false;
+        }
+        else {
+            std::cout << "Command not recognized. Use 'process-smi' or 'exit'.\n";
+        }
     }
 }
 
@@ -154,13 +165,11 @@ int main() {
                     static_cast<std::size_t>(memSize)))
                     continue;
 
-                Process* proc = scheduler.findProcess(procName);
-                if (proc) {
                     clearScreen();
-                    openProcessScreen(proc);
+                    openProcessScreen(scheduler, procName);
                     clearScreen();
                     displayHeader();
-                }
+                
             }
             else if (flag == "-c") {
                 std::string procName;
@@ -197,14 +206,12 @@ int main() {
                 if (!scheduler.createProcessWithMemory(
                     procName, static_cast<std::size_t>(memSize), std::move(parsed)))
                     continue;
-
-                Process* proc = scheduler.findProcess(procName);
-                if (proc) {
+                
                     clearScreen();
-                    openProcessScreen(proc);
+                    openProcessScreen(scheduler, procName);
                     clearScreen();
                     displayHeader();
-                }
+                
             }
             else if (flag == "-r") {
                 std::string procName;
@@ -214,21 +221,26 @@ int main() {
                     std::cout << "Error: Process name cannot be empty.\n";
                     continue;
                 }
-                Process* proc = scheduler.findProcess(procName);
 
-                if (proc == nullptr || proc->state == ProcessState::FINISHED) {
+                auto snap = scheduler.getProcessSnapshot(procName);
+
+
+                if (!snap) {
                     std::cout << "Process " << procName << " not found.\n";
                 }
-                else if (proc->state == ProcessState::VIOLATED) {
+                                else if (snap->state == ProcessState::FINISHED) {
+                    std::cout << "Process " << procName << " has already finished.\n";
+                }
+                else if (snap->state == ProcessState::VIOLATED) {
                     std::cout << "Process " << procName
                               << " shut down due to memory access violation error "
-                                 "that occurred at " << proc->violationTime
-                              << ". 0x" << std::hex << proc->violationAddress
+                                 "that occurred at " << snap->violationTime
+                              << ". 0x" << std::hex << snap->violationAddress
                               << std::dec << " invalid.\n";
                 }
                 else {
                     clearScreen();
-                    openProcessScreen(proc);
+                    openProcessScreen(scheduler, procName);
                     clearScreen();
                     displayHeader();
                 }

@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 #include <cstdint>
+#include <optional>
 
 #include "instruction.h"
 
@@ -50,6 +51,21 @@ struct Process {
 
     
 
+};
+
+struct ProcessSnapshot {
+    std::string name;
+    int processId;
+    int totalInstructions;
+    int currentInstruction;
+    ProcessState state;
+    std::vector<LogEntry> logs;
+    std::size_t memoryRequired;
+    std::size_t numPages;
+    std::size_t pageFaults;
+    std::size_t residentPages;
+    std::uint64_t violationAddress;
+    std::string violationTime;
 };
 
 
