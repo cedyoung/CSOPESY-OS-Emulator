@@ -49,8 +49,6 @@ void Scheduler::initialize(const Config& newConfig) {
     backingStore_ = std::make_unique<BackingStore>(
     static_cast<std::size_t>(config.memPerFrame));
 
-
-
     allocator_ = std::make_unique<DemandPagingAllocator>(
         *backingStore_,
         static_cast<std::size_t>(config.maxOveralMem),
@@ -218,8 +216,7 @@ void Scheduler::sleepProcess(int processIndex, int coreId){
     rrCyclesUsed[coreId] = 0;
 
     sleepingProcess.push_back(processIndex);
-    
-    
+
 }
 
 void Scheduler::finishSleepingProcess() {
@@ -227,8 +224,6 @@ void Scheduler::finishSleepingProcess() {
         iterate != sleepingProcess.end();) {
         Process& process = *processes[*iterate];
             process.context.tickSleep();
-
-
             
             if (process.context.isSleep()) {
                 ++iterate;
@@ -362,7 +357,6 @@ bool Scheduler::createProcessWithMemory(
     return createProcessWithMemory(name, memoryBytes, {});
 }
 
-
 bool Scheduler::createProcessWithMemory(
     const std::string& name,
     std::size_t memoryBytes,
@@ -375,17 +369,17 @@ bool Scheduler::createProcessWithMemory(
 bool Scheduler::createProcessLocked(
     const std::string& name, 
     std::size_t memoryBytes,
-    std::vector<InstructionPtr> userInstructions) {
+    std::vector<InstructionPtr> userInstructions, bool showOutput) {
 
     if (memoryBytes < 64 || memoryBytes > config.maxMemPerProc ||
         (memoryBytes & (memoryBytes - 1)) != 0) {
-        std::cout << "invalid memory allocation\n";
+        if (showOutput) std::cout << "invalid memory allocation\n";
         return false;
     }
 
     for (const auto& exist : processes) {
         if (exist->name == name) {
-            std::cout << "Process '" << name << "' already exist. \n";
+            if (showOutput) std::cout << "Process '" << name << "' already exist. \n";
             return false;
         }
     }
@@ -393,7 +387,7 @@ bool Scheduler::createProcessLocked(
     const int pid = nextProcessId;
 
     if (!allocator_->createProcess(pid, memoryBytes)) {
-        std::cout << "invalid memory allocation\n";
+        if (showOutput) std::cout << "invalid memory allocation\n";
         return false;
     }
     ++nextProcessId;
@@ -417,9 +411,11 @@ bool Scheduler::createProcessLocked(
     processes.push_back(proc);
     readyQueue.push(static_cast<int>(processes.size()) - 1);
 
-    std::cout << "Process '" << name << "' created with ID " << pid
-              << " (" << memoryBytes << " B, " << proc->numPages
-              << " pages).\n";
+    if (showOutput) {
+        std::cout << "Process '" << name << "' created with ID " << pid
+                  << " (" << memoryBytes << " B, " << proc->numPages
+                  << " pages).\n";
+    }
     return true;
 }
 
@@ -455,7 +451,6 @@ std::string Scheduler::buildScreenList() {
     output << "Cores used: " << usedCores << "\n";
     output << "Cores available: " << availableCores << "\n";
     output << "\n--------------------------------------------------------------------\n";
-
 
     output << "Running processes:\n";
     bool hasRunning = false;
@@ -609,8 +604,7 @@ void Scheduler::generateBatchProcessIfNeeded() {
     std::mt19937 gen(rd());
     std::uniform_int_distribution<std::size_t> pick(0, sizes.size() - 1);
 
-    createProcessLocked(name,
-        static_cast<std::size_t>(sizes[pick(gen)]), {});
+    createProcessLocked(name, static_cast<std::size_t>(sizes[pick(gen)]), {}, false);
 }
 
 bool Scheduler::saveReportToFile(const std::string& filename) {

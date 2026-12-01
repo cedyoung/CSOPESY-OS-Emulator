@@ -49,9 +49,10 @@ public:
     
 private:
     bool createProcessLocked(const std::string& name,
-                                       std::size_t memoryBytes,
-                                       std::vector<InstructionPtr> userInstructions);
-
+                        std::size_t memoryBytes,
+                        std::vector<InstructionPtr> userInstructions,
+                        bool suppressOutput = false);
+                        
     void schedulerLoop();
     void workerLoop(int coreId);
 
