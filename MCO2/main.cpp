@@ -165,10 +165,10 @@ int main() {
                     static_cast<std::size_t>(memSize)))
                     continue;
 
-                    clearScreen();
-                    openProcessScreen(scheduler, procName);
-                    clearScreen();
-                    displayHeader();
+                clearScreen();
+                openProcessScreen(scheduler, procName);
+                clearScreen();
+                displayHeader();
                 
             }
             else if (flag == "-c") {
@@ -207,10 +207,10 @@ int main() {
                     procName, static_cast<std::size_t>(memSize), std::move(parsed)))
                     continue;
                 
-                    clearScreen();
-                    openProcessScreen(scheduler, procName);
-                    clearScreen();
-                    displayHeader();
+                clearScreen();
+                openProcessScreen(scheduler, procName);
+                clearScreen();
+                displayHeader();
                 
             }
             else if (flag == "-r") {
