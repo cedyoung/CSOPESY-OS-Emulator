@@ -125,10 +125,10 @@ bool Config::loadConfigFile(const std::string& filename) {
                 return false;
             }
 
-            if (temp < 1 || temp > MAX_CONFIG_VALUE) {
+            if (temp > MAX_CONFIG_VALUE) {
                 std::cout
                     << "Error: quantum-cycles must be between "
-                    << "1 and 2^32.\n";
+                    << "0 and 2^32.\n";
                 return false;
             }
 
