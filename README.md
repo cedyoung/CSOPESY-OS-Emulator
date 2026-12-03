@@ -1,6 +1,6 @@
 # CSOPESY-OS-Emulator
 
-Repository for our **CSOPESY machine projects**, including the Marquee Console project for MCO3 and the Desktop OS Mock-Up for MCO4.
+Repository for our **CSOPESY machine projects**
 
 ## Authors
 
