@@ -134,7 +134,7 @@ void Scheduler::schedulerLoop() {
         tickCondition.notify_all();
 
         std::this_thread::sleep_for(
-            std::chrono::milliseconds(500)
+            std::chrono::milliseconds(100)
         );
     }
 }
@@ -291,10 +291,19 @@ void Scheduler::dispatchRoundRobin() {
 }
 
 int Scheduler::findFreeCore() const {
-    for (int core = 0;
-         core < config.numCpu;
-         ++core) {
+    std::size_t busyCores = 0;
 
+    for (bool busy : coreBusy) {
+        if (busy) {
+            ++busyCores;
+        }
+    }
+
+    if (busyCores >= allocator_->totalFrames()) {
+        return -1;
+    }
+
+    for (int core = 0; core < config.numCpu; ++core) {
         if (!coreBusy[core]) {
             return core;
         }

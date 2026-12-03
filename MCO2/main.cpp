@@ -121,7 +121,7 @@ int main() {
         }
 
         // ---- scheduler-control commands ----
-        else if (action == "scheduler-start") {
+        else if (action == "scheduler-start" || action == "scheduler-test") {
             scheduler.startBatchGeneration();
             std::cout << "Scheduler process generation started.\n";
         }
