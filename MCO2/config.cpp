@@ -290,7 +290,7 @@ bool Config::loadConfigFile(const std::string& filename) {
         return v != 0 && (v & (v - 1)) == 0;
     };
     auto inRange = [&](std::uint64_t v) {
-        return v >= 0 && v <= 65536 && isPowerOfTwo(v);
+        return v >= 64 && v <= 65536 && isPowerOfTwo(v);
     };
 
     if (!inRange(maxOveralMem)) {
